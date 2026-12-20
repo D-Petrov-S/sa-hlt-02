@@ -1,0 +1,70 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+hide circle
+entity "PatientProfile" as P {
+ * patient_id : UUID <<PK>>
+ --
+ * profile_external_id : VARCHAR <<UQ>>
+ * created_at : TIMESTAMP
+}
+entity "DoctorIdentity" as D {
+ * doctor_id : UUID <<PK>>
+ --
+ * clinic_doctor_id : VARCHAR <<UQ>>
+ * active : BOOLEAN
+}
+entity "LabResult" as R {
+ * result_id : UUID <<PK>>
+ --
+ * patient_id : UUID <<FK>>
+ * source_result_id : VARCHAR
+ * clinic_order_id : VARCHAR
+}
+entity "ResultVersion" as V {
+ * version_id : UUID <<PK>>
+ --
+ * result_id : UUID <<FK>>
+ * source_version_key : VARCHAR
+ * status : VARCHAR
+ * document_ref : VARCHAR
+ * supersedes_id : UUID <<FK nullable>>
+ * published_at : TIMESTAMP
+}
+entity "AccessGrant" as A {
+ * grant_id : UUID <<PK>>
+ --
+ * version_id : UUID <<FK>>
+ * doctor_id : UUID <<FK>>
+ * granted_by_id : UUID <<FK>>
+ * status : VARCHAR
+ * expires_at : TIMESTAMP
+ * revoked_at : TIMESTAMP nullable
+}
+entity "AuditEvent" as AE {
+ * audit_id : UUID <<PK>>
+ --
+ * grant_id : UUID <<FK nullable>>
+ * version_id : UUID <<FK>>
+ * actor_id : VARCHAR
+ * action : VARCHAR
+ * outcome : VARCHAR
+ * occurred_at : TIMESTAMP
+}
+entity "OutboxEvent" as OE {
+ * outbox_id : UUID <<PK>>
+ --
+ * event_type : VARCHAR
+ * aggregate_id : UUID
+ * delivery_status : VARCHAR
+ * created_at : TIMESTAMP
+}
+P ||--o{ R : владеет
+R ||--o{ V : содержит
+V ||--o{ A : разрешения
+D ||--o{ A : адресат
+P ||--o{ A : выдает
+V ||--o{ AE : аудит
+A |o--o{ AE : события разрешения
+A ||..o{ OE : события доставки
+@enduml

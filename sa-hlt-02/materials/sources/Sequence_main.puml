@@ -1,0 +1,51 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+hide footbox
+autonumber
+actor "Пациент / мобильное приложение" as Patient
+participant "HLT-02 Backend" as API
+participant "IAM врача" as IAM
+database "БД прав + outbox" as DB
+actor "Врач / кабинет" as Doctor
+participant "Хранилище документов" as Docs
+== Выдача разрешения ==
+Patient -> API : sync POST /grants (version_id, doctor_id, expires_at)
+API -> DB : sync SQL проверить владельца и опубликованную версию
+API -> IAM : sync проверить doctor_id и активные полномочия
+alt врач не подтвержден / IAM недоступен
+ IAM --> API : 403 / 503
+ API --> Patient : отказ без разрешения
+else врач подтвержден
+ IAM --> API : verified
+ API -> DB : sync TX: AccessGrant + AuditEvent + OutboxEvent
+ DB --> API : grant_id, ACTIVE
+ API --> Patient : 201 grant_id, expires_at
+end
+== Врач открывает результат ==
+Doctor -> API : sync GET /versions/{id}/content
+API -> IAM : sync проверить личность врача
+API -> DB : sync проверить grant, exact version, status, expires_at
+alt нет права или разрешение отозвано
+ API --> Doctor : 403, документ не выдается
+else право есть
+ API -> Docs : sync чтение по document_ref
+ alt документ недоступен
+  Docs --> API : timeout
+  API --> Doctor : 503 без документа
+ else документ доступен
+  Docs --> API : content
+  API -> DB : sync TX: AuditEvent + OutboxEvent
+  alt запись обязательного аудита неуспешна
+   API --> Doctor : 503 без документа
+  else аудит зафиксирован
+   API --> Doctor : 200 файл; Cache-Control: no-store
+  end
+ end
+end
+== Отзыв ==
+Patient -> API : sync PATCH /grants/{id}/revoke
+API -> DB : sync TX status REVOKED + audit outbox
+API --> Patient : 200 revoked
+note over API,DB : События в audit log доставляются worker асинхронно из outbox
+@enduml

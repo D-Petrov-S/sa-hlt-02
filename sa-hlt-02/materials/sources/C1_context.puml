@@ -1,0 +1,26 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+actor "Пациент" as Patient
+actor "Врач" as Doctor
+actor "Поддержка" as Support
+rectangle "Медицинское приложение\nHLT-02: результаты и доступ" as Product
+rectangle "ИС клиники" as Clinic
+rectangle "Лаборатория" as Lab
+rectangle "IAM / реестр врачей" as IAM
+rectangle "Хранилище документов" as Docs
+rectangle "Журнал аудита" as Audit
+rectangle "Уведомления" as Notify
+rectangle "Страховая (после MVP)" as Insurance
+Patient --> Product : просматривает, выдает и отзывает разрешения
+Doctor --> Product : запрашивает доступную версию
+Support --> Product : видит статус без мед. содержания
+Lab --> Clinic : результаты и исправления
+Clinic --> Product : метаданные, публикация
+Product --> IAM : проверка личности и роли
+Product --> Docs : защищенный просмотр
+Product --> Audit : события доступа
+Product --> Notify : сервисные уведомления
+Product ..> Insurance : вне MVP
+@enduml
