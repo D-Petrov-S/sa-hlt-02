@@ -1,0 +1,26 @@
+@startuml
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+actor "Пациент" as Patient
+actor "Врач (кабинет клиники)" as Doctor
+package "Медицинское приложение" {
+ rectangle "Существующий backend\nМодуль результатов и контроля доступа" as API
+ database "PostgreSQL\nверсии, разрешения, outbox" as DB
+ rectangle "Фоновый обработчик\nимпорт и доставка событий" as Worker
+}
+rectangle "ИС клиники" as Clinic
+rectangle "IAM врача" as IAM
+rectangle "Защищенное хранилище документов" as Docs
+rectangle "Журнал аудита" as Audit
+rectangle "Сервис уведомлений" as Notif
+Patient --> API : sync HTTPS: выдача / отзыв
+Doctor --> API : sync HTTPS: чтение
+API --> DB : sync SQL: право и аудит
+Worker --> DB : sync SQL: импорт / outbox
+Clinic --> Worker : async; fallback batch
+API --> IAM : sync: врач и статус; fail closed
+API --> Docs : sync: чтение после проверки прав
+Worker --> Audit : async: outbox + retry
+Worker --> Notif : async: без мед. данных
+@enduml

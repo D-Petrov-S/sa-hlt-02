@@ -1,0 +1,22 @@
+digraph ERD {
+	bgcolor=white fontname="Liberation Serif" fontsize=16 labelloc=t nodesep=0.42 pad=0.25 rankdir=TB ranksep=0.64 splines=polyline
+	node [color="#242424" fillcolor=white fontcolor="#111111" fontname="Liberation Serif" fontsize=15 margin="0.18,0.12" penwidth=1.3 shape=box style="rounded,filled"]
+	edge [arrowsize=0.7 color="#333333" fontname="Liberation Serif" fontsize=11.5 penwidth=1.1]
+	label="ERD. Данные ключевого сценария HLT-02" nodesep=0.36 ranksep=0.75
+	node [fontsize=13 shape=plain]
+	p [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#E9E9E9" ALIGN="LEFT" COLSPAN="2"><B>PatientProfile</B></TD></TR><TR><TD ALIGN="LEFT">patient_id [PK]</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">profile_external_id [UQ]</TD><TD ALIGN="LEFT">VARCHAR</TD></TR><TR><TD ALIGN="LEFT">created_at</TD><TD ALIGN="LEFT">TIMESTAMP</TD></TR></TABLE>>]
+	d [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#E9E9E9" ALIGN="LEFT" COLSPAN="2"><B>DoctorIdentity</B></TD></TR><TR><TD ALIGN="LEFT">doctor_id [PK]</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">clinic_doctor_id [UQ]</TD><TD ALIGN="LEFT">VARCHAR</TD></TR><TR><TD ALIGN="LEFT">active</TD><TD ALIGN="LEFT">BOOLEAN</TD></TR></TABLE>>]
+	r [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#E9E9E9" ALIGN="LEFT" COLSPAN="2"><B>LabResult</B></TD></TR><TR><TD ALIGN="LEFT">result_id [PK]</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">patient_id [FK]</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">source_result_id</TD><TD ALIGN="LEFT">VARCHAR</TD></TR><TR><TD ALIGN="LEFT">clinic_order_id</TD><TD ALIGN="LEFT">VARCHAR</TD></TR></TABLE>>]
+	v [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#E9E9E9" ALIGN="LEFT" COLSPAN="2"><B>ResultVersion</B></TD></TR><TR><TD ALIGN="LEFT">version_id [PK]</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">result_id [FK]</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">source_version_key</TD><TD ALIGN="LEFT">VARCHAR</TD></TR><TR><TD ALIGN="LEFT">status</TD><TD ALIGN="LEFT">VARCHAR</TD></TR><TR><TD ALIGN="LEFT">document_ref</TD><TD ALIGN="LEFT">VARCHAR</TD></TR><TR><TD ALIGN="LEFT">supersedes_id [FK]</TD><TD ALIGN="LEFT">UUID?</TD></TR><TR><TD ALIGN="LEFT">published_at</TD><TD ALIGN="LEFT">TIMESTAMP</TD></TR></TABLE>>]
+	a [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#E9E9E9" ALIGN="LEFT" COLSPAN="2"><B>AccessGrant</B></TD></TR><TR><TD ALIGN="LEFT">grant_id [PK]</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">version_id [FK]</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">doctor_id [FK]</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">granted_by_id [FK]</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">status</TD><TD ALIGN="LEFT">VARCHAR</TD></TR><TR><TD ALIGN="LEFT">expires_at</TD><TD ALIGN="LEFT">TIMESTAMP</TD></TR><TR><TD ALIGN="LEFT">revoked_at</TD><TD ALIGN="LEFT">TIMESTAMP?</TD></TR></TABLE>>]
+	ev [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#E9E9E9" ALIGN="LEFT" COLSPAN="2"><B>AuditEvent</B></TD></TR><TR><TD ALIGN="LEFT">audit_id [PK]</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">grant_id [FK, NULL]</TD><TD ALIGN="LEFT">UUID?</TD></TR><TR><TD ALIGN="LEFT">version_id [FK]</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">actor_id</TD><TD ALIGN="LEFT">VARCHAR</TD></TR><TR><TD ALIGN="LEFT">action / outcome</TD><TD ALIGN="LEFT">VARCHAR</TD></TR><TR><TD ALIGN="LEFT">occurred_at</TD><TD ALIGN="LEFT">TIMESTAMP</TD></TR></TABLE>>]
+	ob [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD BGCOLOR="#E9E9E9" ALIGN="LEFT" COLSPAN="2"><B>OutboxEvent</B></TD></TR><TR><TD ALIGN="LEFT">outbox_id [PK]</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">event_type</TD><TD ALIGN="LEFT">VARCHAR</TD></TR><TR><TD ALIGN="LEFT">aggregate_id</TD><TD ALIGN="LEFT">UUID</TD></TR><TR><TD ALIGN="LEFT">delivery_status</TD><TD ALIGN="LEFT">VARCHAR</TD></TR><TR><TD ALIGN="LEFT">created_at</TD><TD ALIGN="LEFT">TIMESTAMP</TD></TR></TABLE>>]
+	p -> r [label="1 : N"]
+	r -> v [label="1 : N"]
+	v -> a [label="1 : N"]
+	d -> a [label="1 : N"]
+	p -> a [label="1 : N" constraint=false]
+	v -> ev [label="1 : N"]
+	a -> ev [label="0..1 : N"]
+	a -> ob [label="1 : N" style=dashed]
+}

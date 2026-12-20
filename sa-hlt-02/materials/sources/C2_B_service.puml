@@ -1,0 +1,30 @@
+@startuml
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+actor "Пациент" as Patient
+actor "Врач (кабинет клиники)" as Doctor
+package "Медицинское приложение" {
+ rectangle "Существующий backend / API gateway" as App
+}
+package "Отдельный контур HLT-02" {
+ rectangle "Results & Sharing API" as Share
+ database "PostgreSQL HLT-02\nверсии и разрешения" as DB
+ rectangle "Worker: импорт / outbox" as Worker
+}
+rectangle "ИС клиники" as Clinic
+rectangle "IAM врача" as IAM
+rectangle "Хранилище документов" as Docs
+rectangle "Журнал аудита" as Audit
+rectangle "Уведомления" as Notif
+Patient --> App : sync HTTPS
+App --> Share : sync internal API
+Doctor --> Share : sync защищенный API
+Share --> DB : sync SQL
+Worker --> DB : sync SQL
+Clinic --> Worker : async; fallback batch
+Share --> IAM : sync: проверка врача
+Share --> Docs : sync: защищенное чтение
+Worker --> Audit : async outbox
+Worker --> Notif : async
+@enduml

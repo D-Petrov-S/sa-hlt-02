@@ -1,0 +1,23 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+hide footbox
+autonumber
+actor "Пациент" as Patient
+participant "Backend HLT-02" as API
+database "БД разрешений / outbox" as DB
+actor "Врач / кабинет" as Doctor
+participant "Журнал аудита" as Audit
+== Альтернатива 1. Отзыв ==
+Patient -> API : sync PATCH /grants/{id}/revoke
+API -> DB : sync TX: status=REVOKED + outbox
+API --> Patient : 200 revoked
+Doctor -> API : sync GET /versions/{id}/content
+API -> DB : sync проверить актуальные права
+API --> Doctor : 403 (отзыв подтвержден)
+== Альтернатива 2. Невозможность аудита ==
+Doctor -> API : sync GET /versions/{id}/content
+API -> DB : sync запись события не проходит
+API --> Doctor : 503 (fail closed, без документа)
+DB ->> Audit : async retry при восстановлении
+@enduml
